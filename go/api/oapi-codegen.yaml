@@ -1,0 +1,8 @@
+# Generated layer of the Go SDK. Regenerate with scripts/generate.sh go.
+package: api
+output: api/api.gen.go
+generate:
+  models: true
+  client: true
+output-options:
+  skip-prune: true   # keep webhook event schemas, which no operation references

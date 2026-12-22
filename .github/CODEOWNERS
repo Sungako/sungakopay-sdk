@@ -1,0 +1,9 @@
+# Changes to release automation, the contract and signing code need review
+# from a maintainer.
+/.github/              @nicmwe
+/openapi/              @nicmwe
+/go/signing.go         @nicmwe
+/go/transport.go       @nicmwe
+/go/webhook/           @nicmwe
+/typescript/src/signing.ts   @nicmwe
+/typescript/src/webhooks.ts  @nicmwe

@@ -1,0 +1,31 @@
+{
+  "name": "@sungakopay/sdk",
+  "version": "0.2.0",
+  "description": "Official SungakoPay SDK for Node.js, Bun, Deno and edge runtimes: signed requests, typed models and webhook verification.",
+  "license": "Apache-2.0",
+  "homepage": "https://sungakopay.com/docs.html",
+  "repository": { "type": "git", "url": "git+https://github.com/Sungako/sungakopay-sdk.git", "directory": "typescript" },
+  "bugs": "https://github.com/Sungako/sungakopay-sdk/issues",
+  "keywords": ["sungakopay", "payments", "zambia", "mobile money", "airtel money", "mtn momo", "zamtel", "kwacha", "zmw"],
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/esm/index.d.ts", "default": "./dist/esm/index.js" },
+      "require": { "types": "./dist/cjs/index.d.ts", "default": "./dist/cjs/index.js" }
+    }
+  },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"],
+  "engines": { "node": ">=20" },
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && printf '{\"type\":\"commonjs\"}' > dist/cjs/package.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

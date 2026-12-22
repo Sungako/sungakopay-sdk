@@ -1,0 +1,31 @@
+{
+  "name": "@sungakopay/mcp",
+  "version": "0.2.0",
+  "description": "SungakoPay MCP server for AI coding assistants: the integration guide, API reference and webhook test tools, plus sandbox API access.",
+  "license": "Apache-2.0",
+  "homepage": "https://sungakopay.com/sdks.html#ai",
+  "repository": { "type": "git", "url": "git+https://github.com/Sungako/sungakopay-sdk.git", "directory": "mcp" },
+  "bugs": "https://github.com/Sungako/sungakopay-sdk/issues",
+  "keywords": ["sungakopay", "mcp", "model context protocol", "payments", "zambia", "mobile money"],
+  "type": "module",
+  "bin": { "sungakopay-mcp": "dist/index.js" },
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": { ".": { "types": "./dist/server.d.ts", "default": "./dist/server.js" } },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && mkdir -p dist/docs && cp ../openapi/openapi.json ../openapi/integration-guide.md dist/docs/ && chmod +x dist/index.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@sungakopay/sdk": "0.2.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.3"
+  }
+}

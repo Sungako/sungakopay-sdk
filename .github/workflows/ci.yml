@@ -1,0 +1,184 @@
+# Runs on every pull request and push to main, and as the first stage of
+# release.yml. Read-only: no job can write to the repository or publish.
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_call:
+permissions: {}
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  generated-code-is-current:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with: { go-version: "1.22" }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - run: scripts/generate.sh
+      - name: Fail if generated code differs from the contract
+        run: |
+          git add -N . # new generated files count as differences too
+          git diff --exit-code -- go/api typescript/src/generated php/src/Generated python/src/sungakopay/_generated.py \
+            dart/lib/src/generated rust/src/generated.rs java/src/main/java/com/sungakopay/generated \
+            csharp/src/SungakoPay/Generated ruby/lib/sungakopay/generated.rb swift/Sources/SungakoPay/Generated \
+            react/src/status-core.ts vue/src/status-core.ts
+  versions-are-aligned:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: Every package has the version in VERSION
+        run: python3 scripts/version.py check
+  go:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { go: ["1.22", "stable"] }
+    defaults: { run: { working-directory: go } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with: { go-version: "${{ matrix.go }}" }
+      - run: go vet ./...
+      - run: go test -race ./...
+  javascript:
+    # @sungakopay/sdk, mcp, react, vue and nextjs are one npm workspace, so each
+    # package is tested against the SDK in the same commit.
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { node: ["20", "22", "24"] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm ci --ignore-scripts
+      - run: npm test --workspaces
+  php:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { php: ["8.1", "8.2", "8.3", "8.4"] }
+    defaults: { run: { working-directory: php } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with: { php-version: "${{ matrix.php }}", extensions: "curl, json", coverage: none, tools: composer }
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress --no-plugins --no-scripts
+      - run: vendor/bin/phpunit
+      - name: WordPress plugin
+        working-directory: wordpress
+        run: |
+          for f in sungakopay-woocommerce/*.php sungakopay-woocommerce/includes/*.php; do php -l "$f"; done
+          ../php/vendor/bin/phpunit --bootstrap ../php/vendor/autoload.php tests
+          ./build.sh
+  python:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { python: ["3.9", "3.10", "3.11", "3.12", "3.13"] }
+    defaults: { run: { working-directory: python } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ matrix.python }}" }
+      - run: PYTHONPATH=src python -m unittest discover -s tests -v
+  dart:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { sdk: ["3.4.0", "stable"] }
+    defaults: { run: { working-directory: dart } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with: { sdk: "${{ matrix.sdk }}" }
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - run: dart test
+  rust:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    defaults: { run: { working-directory: rust } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo package --allow-dirty
+  jvm:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { java: ["11", "21"] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "${{ matrix.java }}" }
+      - name: Java SDK
+        run: mvn -B -ntp -f java/pom.xml install
+      - name: Kotlin SDK (against the Java SDK just built)
+        run: mvn -B -ntp -f kotlin/pom.xml verify
+  csharp:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    defaults: { run: { working-directory: csharp } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: "8.0.x" }
+      - run: dotnet test tests/SungakoPay.Tests
+      - run: dotnet pack src/SungakoPay -c Release -o "$RUNNER_TEMP/nupkg"
+  ruby:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      matrix: { ruby: ["3.1", "3.2", "3.3", "3.4"] }
+    defaults: { run: { working-directory: ruby } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with: { ruby-version: "${{ matrix.ruby }}" }
+      - run: ruby -Ilib test/sdk_test.rb
+      - run: gem build sungakopay.gemspec
+  swift:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - run: swift build
+      - run: swift test
+  # The single required status check for main. Fails if any job above failed
+  # or was cancelled, so the branch ruleset does not depend on matrix names.
+  ci-passed:
+    if: always()
+    needs: [generated-code-is-current, versions-are-aligned, go, javascript, php, python, dart, rust, jvm, csharp, ruby, swift]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check every job succeeded
+        env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          for r in $RESULTS; do
+            [ "$r" = success ] || { echo "a required job ended with: $r"; exit 1; }
+          done

@@ -1,0 +1,296 @@
+# Releases EVERY SungakoPay SDK at once when a vX.Y.Z tag is pushed
+# (scripts/release-tag.sh pushes vX.Y.Z and go/vX.Y.Z together).
+#
+#   1. verify   the tag is on main, matches VERSION, and every package agrees
+#   2. ci       the full CI workflow, every language
+#   3. publish  one job per registry, in parallel, each in its own protected
+#               environment. Every publish step skips a version that is
+#               already published, so re-running a partly failed release is
+#               safe and finishes the rest.
+#   4. confirm  checks that every registry now serves X.Y.Z, so no package
+#               can silently stay behind
+#   5. release  one GitHub release with all changelogs and the WordPress zip
+#
+# Credentials: npm, PyPI, pub.dev, crates.io, NuGet and RubyGems use OIDC
+# trusted publishing (no stored tokens). Maven Central needs a user token and
+# a GPG key; Packagist needs a deploy key for the mirror repository. See
+# RELEASING.md for the one-time setup of each.
+name: Release
+on:
+  push: { tags: ["v*.*.*"] }
+permissions: {}
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs: { version: "${{ steps.v.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: v
+        name: Tag is on main, matches VERSION, and go/vX.Y.Z points at the same commit
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag is not on main"; exit 1; }
+          test "$(tr -d '[:space:]' < VERSION)" = "$v" || { echo "VERSION is not $v"; exit 1; }
+          python3 scripts/version.py check
+          test "$(git rev-parse "go/v$v^{commit}")" = "$GITHUB_SHA" || { echo "go/v$v is missing or on another commit: use scripts/release-tag.sh"; exit 1; }
+          for d in go typescript mcp react vue nextjs php python dart rust java kotlin csharp ruby swift wordpress; do
+            grep -q "^## \[$v\]" "$d/CHANGELOG.md" || { echo "$d/CHANGELOG.md has no [$v] section: run scripts/version.py set $v"; exit 1; }
+          done
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+    permissions: { contents: read }
+
+  npm:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-npm
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "24", registry-url: "https://registry.npmjs.org" }
+      - run: npm install -g npm@11
+      - run: npm ci --ignore-scripts
+      - name: Publish, the SDK first because the other packages depend on it
+        env: { V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          for ws in typescript mcp react vue nextjs; do
+            name="$(node -p "require('./$ws/package.json').name")"
+            if npm view "$name@$V" version >/dev/null 2>&1; then echo "$name@$V already published"; continue; fi
+            npm publish -w "$ws" --access public --provenance
+          done
+
+  pypi-build:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    defaults: { run: { working-directory: python } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - run: python -m pip install build==1.3.0 && python -m build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: python-dist, path: python/dist/, if-no-files-found: error }
+  pypi:
+    needs: pypi-build
+    runs-on: ubuntu-latest
+    environment: release-pypi
+    permissions: { id-token: write } # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: python-dist, path: dist/ }
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with: { skip-existing: true }
+
+  pub:
+    # pub.dev automated publishing must trust this repository, the release-pub
+    # environment and the tag pattern v{{version}}.
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-pub
+    permissions:
+      contents: read
+      id-token: write # pub.dev automated publishing
+    defaults: { run: { working-directory: dart } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - run: dart pub get
+      - name: Publish
+        env: { V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          if curl -sf "https://pub.dev/api/packages/sungakopay/versions/$V" >/dev/null; then echo "already published"; exit 0; fi
+          dart pub publish --force
+
+  packagist:
+    # Packagist reads the root of a repository, so php/ is mirrored to
+    # Sungako/sungakopay-php and tagged there.
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-php
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Mirror php/ to Sungako/sungakopay-php and tag it
+        env: { DEPLOY_KEY: "${{ secrets.PHP_SPLIT_DEPLOY_KEY }}", V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          key="$RUNNER_TEMP/deploy_key"; ( umask 077; printf '%s\n' "$DEPLOY_KEY" > "$key" )
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          # GitHub's published host key (https://api.github.com/meta), pinned.
+          mkdir -p ~/.ssh && echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          remote=git@github.com:Sungako/sungakopay-php.git
+          if git ls-remote --exit-code --tags "$remote" "refs/tags/v$V" >/dev/null; then echo "v$V already mirrored"; rm -f "$key"; exit 0; fi
+          git subtree split --prefix=php -b php-split
+          git push "$remote" php-split:main
+          git tag "v$V" php-split
+          git push "$remote" "refs/tags/v$V"
+          rm -f "$key"
+
+  crates:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-crates
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing
+    defaults: { run: { working-directory: rust } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish
+        env: { CARGO_REGISTRY_TOKEN: "${{ steps.auth.outputs.token }}", V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          if curl -sf -A "sungakopay-release" "https://crates.io/api/v1/crates/sungakopay/$V" >/dev/null; then echo "already published"; exit 0; fi
+          cargo publish
+
+  nuget:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-nuget
+    permissions:
+      contents: read
+      id-token: write # NuGet trusted publishing
+    defaults: { run: { working-directory: csharp } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: "8.0.x" }
+      - run: dotnet pack src/SungakoPay -c Release -o out -p:ContinuousIntegrationBuild=true
+      - id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with: { user: "${{ vars.NUGET_USER }}" }
+      - run: dotnet nuget push "out/*.nupkg" --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env: { KEY: "${{ steps.login.outputs.NUGET_API_KEY }}" }
+
+  rubygems:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-rubygems
+    permissions:
+      contents: read
+      id-token: write # RubyGems trusted publishing
+    defaults: { run: { working-directory: ruby } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with: { ruby-version: "3.3" }
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+      - name: Publish
+        env: { V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          if curl -sf "https://rubygems.org/api/v2/rubygems/sungakopay/versions/$V.json" >/dev/null; then echo "already published"; exit 0; fi
+          gem build sungakopay.gemspec
+          gem push "sungakopay-$V.gem"
+
+  maven:
+    # Maven Central has no OIDC publishing: a Central Portal user token and a
+    # GPG signing key are stored as secrets of the release-maven environment.
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    environment: release-maven
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          server-id: central
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: "${{ secrets.MAVEN_GPG_PRIVATE_KEY }}"
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - name: Publish Java, then Kotlin (which depends on it)
+        env:
+          V: "${{ needs.verify.outputs.version }}"
+          MAVEN_CENTRAL_USERNAME: "${{ secrets.MAVEN_CENTRAL_USERNAME }}"
+          MAVEN_CENTRAL_PASSWORD: "${{ secrets.MAVEN_CENTRAL_PASSWORD }}"
+          MAVEN_GPG_PASSPHRASE: "${{ secrets.MAVEN_GPG_PASSPHRASE }}"
+        run: |
+          for a in java kotlin; do
+            if curl -sfI "https://repo1.maven.org/maven2/com/sungakopay/sungakopay-$a/$V/sungakopay-$a-$V.pom" >/dev/null; then
+              echo "sungakopay-$a $V already published"; mvn -B -ntp -f "$a/pom.xml" install -DskipTests; continue
+            fi
+            mvn -B -ntp -f "$a/pom.xml" -P release deploy
+          done
+
+  confirm:
+    # Registries can take a few minutes to serve a new version. This job waits
+    # up to 30 minutes and fails if any package is still behind.
+    needs: [verify, npm, pypi, pub, packagist, crates, nuget, rubygems, maven]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every registry serves the new version
+        env: { V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          checks=(
+            "npm @sungakopay/sdk|https://registry.npmjs.org/@sungakopay/sdk/$V"
+            "npm @sungakopay/mcp|https://registry.npmjs.org/@sungakopay/mcp/$V"
+            "npm @sungakopay/react|https://registry.npmjs.org/@sungakopay/react/$V"
+            "npm @sungakopay/vue|https://registry.npmjs.org/@sungakopay/vue/$V"
+            "npm @sungakopay/nextjs|https://registry.npmjs.org/@sungakopay/nextjs/$V"
+            "PyPI sungakopay|https://pypi.org/pypi/sungakopay/$V/json"
+            "pub.dev sungakopay|https://pub.dev/api/packages/sungakopay/versions/$V"
+            "Packagist sungakopay/sungakopay-php|https://repo.packagist.org/p2/sungakopay/sungakopay-php.json"
+            "crates.io sungakopay|https://crates.io/api/v1/crates/sungakopay/$V"
+            "NuGet SungakoPay|https://api.nuget.org/v3-flatcontainer/sungakopay/$V/sungakopay.nuspec"
+            "RubyGems sungakopay|https://rubygems.org/api/v2/rubygems/sungakopay/versions/$V.json"
+            "Maven com.sungakopay:sungakopay-java|https://repo1.maven.org/maven2/com/sungakopay/sungakopay-java/$V/sungakopay-java-$V.pom"
+            "Maven com.sungakopay:sungakopay-kotlin|https://repo1.maven.org/maven2/com/sungakopay/sungakopay-kotlin/$V/sungakopay-kotlin-$V.pom"
+            "Go proxy go/v$V|https://proxy.golang.org/github.com/!sungako/sungakopay-sdk/go/@v/v$V.info"
+          )
+          pending=("${checks[@]}")
+          for _ in $(seq 1 30); do
+            next=()
+            for c in "${pending[@]}"; do
+              url="${c#*|}"
+              if [[ "$c" == Packagist* ]]; then
+                curl -sf "$url" | grep -Eq "\"version\":\"v?$V\"" || next+=("$c")
+              else
+                curl -sf -A "sungakopay-release" -o /dev/null "$url" || next+=("$c")
+              fi
+            done
+            pending=("${next[@]}")
+            [ ${#pending[@]} -eq 0 ] && { echo "All ${#checks[@]} packages serve $V."; exit 0; }
+            sleep 60
+          done
+          echo "Still not serving $V after 30 minutes:"; printf '  %s\n' "${pending[@]%%|*}"; exit 1
+
+  github-release:
+    needs: [verify, confirm]
+    runs-on: ubuntu-latest
+    permissions: { contents: write } # create the GitHub release only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: Release notes from every changelog, and the WordPress plugin
+        env: { V: "${{ needs.verify.outputs.version }}" }
+        run: |
+          notes="$RUNNER_TEMP/notes.md"
+          echo "Every SungakoPay SDK at $V. Swift: \`.package(url: \"https://github.com/Sungako/sungakopay-sdk.git\", from: \"$V\")\`." > "$notes"
+          for d in typescript mcp react vue nextjs php python dart go rust java kotlin csharp ruby swift wordpress; do
+            section="$(awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' "$d/CHANGELOG.md")"
+            printf '\n## %s\n%s\n' "$d" "$section" >> "$notes"
+          done
+          wordpress/build.sh
+      - run: gh release create "$GITHUB_REF_NAME" --title "SungakoPay SDKs $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag wordpress/build/sungakopay-woocommerce.zip
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }

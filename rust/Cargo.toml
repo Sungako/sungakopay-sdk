@@ -1,0 +1,25 @@
+[package]
+name = "sungakopay"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Official SungakoPay Rust SDK, generated from the Partner API OpenAPI contract."
+license = "Apache-2.0"
+repository = "https://github.com/Sungako/sungakopay-sdk"
+homepage = "https://sungakopay.com/sdks"
+documentation = "https://docs.rs/sungakopay"
+readme = "README.md"
+keywords = ["sungakopay", "payments", "mobile-money", "webhooks", "zambia"]
+categories = ["api-bindings", "web-programming::http-client"]
+include = ["src/**", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "Cargo.toml"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+getrandom = "0.2"
+ureq = { version = "2.10", default-features = false, features = ["tls"] }
+
+[dev-dependencies]

@@ -1,0 +1,26 @@
+{
+  "name": "@sungakopay/nextjs",
+  "version": "0.2.0",
+  "description": "Next.js helpers for SungakoPay: server-only client, webhook route handler and a payment-status route for the React hooks.",
+  "license": "Apache-2.0",
+  "homepage": "https://sungakopay.com/sdks",
+  "repository": { "type": "git", "url": "git+https://github.com/Sungako/sungakopay-sdk.git", "directory": "nextjs" },
+  "bugs": "https://github.com/Sungako/sungakopay-sdk/issues",
+  "keywords": ["sungakopay", "payments", "zambia", "mobile money", "nextjs", "next.js", "route handlers", "webhooks"],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"],
+  "engines": { "node": ">=20" },
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "test": "npm run build && node --conditions=react-server --test --test-timeout=30000 test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": { "@sungakopay/sdk": "0.2.0", "server-only": "^0.0.1" },
+  "peerDependencies": { "next": ">=14" },
+  "peerDependenciesMeta": { "next": { "optional": true } },
+  "devDependencies": { "@types/node": "^22.18.0", "typescript": "^5.9.3" }
+}

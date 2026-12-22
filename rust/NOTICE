@@ -1,0 +1,9 @@
+SungakoPay SDKs
+Copyright 2026 Sungako Technologies
+
+This product includes software developed by Sungako Technologies
+(https://sungakopay.com).
+
+Generated code in go/api/ and typescript/src/generated/ is produced from the
+SungakoPay OpenAPI contract by oapi-codegen (Apache License 2.0) and
+openapi-typescript (MIT License).

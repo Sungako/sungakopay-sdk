@@ -1,0 +1,25 @@
+node_modules/
+typescript/dist/
+.DS_Store
+php/vendor/
+php/composer.lock
+.phpunit.cache/
+rust/target/
+rust/Cargo.lock
+__pycache__/
+csharp/**/bin/
+csharp/**/obj/
+java/target/
+kotlin/target/
+swift/.build/
+.build/
+ruby/*.gem
+react/dist/
+vue/dist/
+nextjs/dist/
+wordpress/build/
+wordpress/vendor/
+wordpress/composer.lock
+.phpunit.result.cache
+# A library does not pin its consumers' Swift dependencies.
+Package.resolved

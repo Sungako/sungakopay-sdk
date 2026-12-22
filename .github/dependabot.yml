@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: gomod
+    directory: /go
+    schedule: { interval: weekly }
+  # One npm workspace: @sungakopay/sdk, mcp, react, vue and nextjs.
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    # Our own packages move in lockstep through scripts/version.py, never Dependabot.
+    ignore: [{ dependency-name: "@sungakopay/*" }]
+    groups: { npm-dev: { dependency-type: development } }
+  - package-ecosystem: composer
+    directory: /php
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /python
+    schedule: { interval: weekly }
+  - package-ecosystem: pub
+    directory: /dart
+    schedule: { interval: weekly }
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule: { interval: weekly }
+  - package-ecosystem: maven
+    directories: [/java, /kotlin]
+    schedule: { interval: weekly }
+    ignore: [{ dependency-name: "com.sungakopay:*" }]
+  - package-ecosystem: nuget
+    directory: /csharp
+    schedule: { interval: weekly }
+  - package-ecosystem: swift
+    directory: /
+    schedule: { interval: weekly }
