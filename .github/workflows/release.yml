@@ -135,8 +135,9 @@ jobs:
           if git ls-remote --exit-code --tags "$remote" "refs/tags/v$V" >/dev/null; then echo "v$V already mirrored"; rm -f "$key"; exit 0; fi
           git subtree split --prefix=php -b php-split
           git push "$remote" php-split:main
-          git tag "v$V" php-split
-          git push "$remote" "refs/tags/v$V"
+          # Push the tag straight from the split branch: the checkout already
+          # holds the monorepo's own v$V tag, so a local `git tag` would fail.
+          git push "$remote" "php-split:refs/tags/v$V"
           rm -f "$key"
 
   crates:
