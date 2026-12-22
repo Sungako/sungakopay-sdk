@@ -6,12 +6,12 @@ All notable changes to this SDK are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Changed
 
 - Minimum supported Dart SDK is now 3.5.0 (was 3.4.0), as required by the
   `lints` ^5.0.0 dev dependency.
-
-## [0.2.0] - 2026-12-22
 
 ### Added
 
