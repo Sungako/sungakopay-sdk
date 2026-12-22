@@ -9,7 +9,7 @@ description = "Official SungakoPay Python SDK, generated from the Partner API Op
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = []
 keywords = ["sungakopay", "payments", "mobile money", "zambia", "airtel money", "mtn momo", "webhooks", "django", "flask", "fastapi"]
 classifiers = [
