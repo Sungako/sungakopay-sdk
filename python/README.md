@@ -2,7 +2,7 @@
 
 Official Python client for the [SungakoPay](https://sungakopay.com) Partner API.
 
-- Python 3.9+, standard library only (no runtime dependencies). Typed (`py.typed`).
+- Python 3.10+, standard library only (no runtime dependencies). Typed (`py.typed`).
 - Signs every request (HMAC-SHA256, fresh nonce per attempt).
 - Amounts are decimal strings. A float, int or `Decimal` amount is rejected, never converted.
 - Payment POSTs are never retried. GETs retry on network errors, 429, 502, 503 and 504.
