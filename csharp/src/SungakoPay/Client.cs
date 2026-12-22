@@ -49,7 +49,7 @@ public sealed record Page<T>(IReadOnlyList<T> Items, Pagination Pagination);
 public sealed class SungakoPayClient
 {
     /// <summary>This SDK's version.</summary>
-    public const string SdkVersion = "0.2.0";
+    public const string SdkVersion = "0.2.1";
 
     internal static readonly JsonSerializerOptions Json = new()
     {

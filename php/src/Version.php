@@ -9,6 +9,6 @@ namespace SungakoPay;
 
 final class Version
 {
-    public const SDK = '0.2.0';
+    public const SDK = '0.2.1';
     public const API = Generated\Operations::API_VERSION;
 }

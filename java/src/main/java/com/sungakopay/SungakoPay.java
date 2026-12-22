@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
  * and approvals are decided by the API.
  */
 public final class SungakoPay {
-    public static final String SDK_VERSION = "0.2.0";
+    public static final String SDK_VERSION = "0.2.1";
     static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
             .configure(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS, true);

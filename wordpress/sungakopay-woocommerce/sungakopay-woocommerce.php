@@ -3,7 +3,7 @@
  * Plugin Name:       SungakoPay for WooCommerce
  * Plugin URI:        https://sungakopay.com/sdks
  * Description:       Accept mobile money payments in WooCommerce with SungakoPay.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Author:            Sungako Technologies
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SUNGAKOPAY_WC_VERSION', '0.2.0');
+define('SUNGAKOPAY_WC_VERSION', '0.2.1');
 define('SUNGAKOPAY_WC_FILE', __FILE__);
 
 // The PHP SDK is bundled under lib/ by build.sh. If another plugin already

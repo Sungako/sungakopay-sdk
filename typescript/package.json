@@ -1,6 +1,6 @@
 {
   "name": "@sungakopay/sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Official SungakoPay SDK for Node.js, Bun, Deno and edge runtimes: signed requests, typed models and webhook verification.",
   "license": "Apache-2.0",
   "homepage": "https://sungakopay.com/docs.html",

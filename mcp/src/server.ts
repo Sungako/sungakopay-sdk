@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { Docs } from "./docs.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 export const SANDBOX_BASE_URL = "https://sandbox.sungakopay.com/v1.0.0";
 
 /**

@@ -1,6 +1,6 @@
 name: sungakopay
 description: Official SungakoPay SDK for Dart. Request signing, webhook verification and safe retries, generated from the Partner API contract. Server-side for merchant keys; terminal mode for SungakoPay POS credentials.
-version: 0.2.0
+version: 0.2.1
 homepage: https://sungakopay.com/sdks
 repository: https://github.com/Sungako/sungakopay-sdk/tree/main/dart
 issue_tracker: https://github.com/Sungako/sungakopay-sdk/issues

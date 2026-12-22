@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.sungakopay</groupId>
   <artifactId>sungakopay-java</artifactId>
-  <version>0.2.0</version>
+  <version>0.2.1</version>
   <packaging>jar</packaging>
   <name>SungakoPay Java SDK</name>
   <description>Official SungakoPay Java SDK, generated from the Partner API OpenAPI contract.</description>

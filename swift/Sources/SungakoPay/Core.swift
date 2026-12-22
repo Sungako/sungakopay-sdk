@@ -13,7 +13,7 @@ import Crypto
 #endif
 
 /// This SDK's version.
-public let sdkVersion = "0.2.0"
+public let sdkVersion = "0.2.1"
 
 /// Every failure the SDK reports.
 public enum SungakoPayError: Error, CustomStringConvertible, Sendable {

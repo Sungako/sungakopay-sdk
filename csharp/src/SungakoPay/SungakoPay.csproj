@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RootNamespace>SungakoPay</RootNamespace>
     <PackageId>SungakoPay</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <Authors>Sungako Technologies</Authors>
     <Description>Official SungakoPay .NET SDK, generated from the Partner API OpenAPI contract.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
