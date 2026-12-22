@@ -94,7 +94,7 @@
             <!-- Maven Central requires a javadoc jar; Kotlin sources have none, so an empty one is attached. -->
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-jar-plugin</artifactId>
-            <version>3.4.2</version>
+            <version>3.5.1</version>
             <executions><execution><id>empty-javadoc</id><phase>package</phase><goals><goal>jar</goal></goals>
               <configuration><classifier>javadoc</classifier><classesDirectory>${project.basedir}/src/main/javadoc</classesDirectory></configuration>
             </execution></executions>
