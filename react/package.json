@@ -20,5 +20,5 @@
     "prepublishOnly": "npm test"
   },
   "peerDependencies": { "react": ">=18" },
-  "devDependencies": { "@types/react": "^19.0.0", "react": "^19.0.0", "typescript": "^5.9.3" }
+  "devDependencies": { "@types/react": "^19.0.0", "react": "^19.0.0", "typescript": "^7.1.2" }
 }
