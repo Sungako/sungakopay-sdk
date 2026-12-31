@@ -10,12 +10,12 @@ Official client for the [SungakoPay](https://sungakopay.com) Partner API.
 - A key only works in the environment it was created in: an `an_prod_` key with the sandbox (or the reverse) fails at construction, and the API refuses it with 401.
 - Server-side only: the API secret can move money.
 
-> **Pre-release (0.x).** The API may change in a minor version until 1.0. Not yet published to the registry.
+> **Pre-release (0.x).** The API may change in a minor version until 1.0.
 
 ## Install
 
 ```swift
-.package(url: "https://github.com/Sungako/sungakopay-sdk.git", from: "0.1.0"),
+.package(url: "https://github.com/Sungako/sungakopay-sdk.git", from: "0.2.1"),
 // target dependency: .product(name: "SungakoPay", package: "sungakopay-sdk")
 ```
 

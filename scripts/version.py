@@ -44,6 +44,10 @@ LOCATIONS = [
     ("wordpress/sungakopay-woocommerce/sungakopay-woocommerce.php", r"\* Version:\s+" + V),
     ("wordpress/sungakopay-woocommerce/readme.txt", r"^Stable tag: " + V + "$"),
     ("wordpress/sungakopay-woocommerce/sungakopay-woocommerce.php", r"define\('SUNGAKOPAY_WC_VERSION', '" + V + r"'\)"),
+    # Install snippets, so the READMEs never show an old version.
+    ("java/README.md", r"<artifactId>sungakopay-java</artifactId>\s*<version>" + V + "</version>"),
+    ("kotlin/README.md", r"com\.sungakopay:sungakopay-kotlin:" + V + '"'),
+    ("swift/README.md", r'sungakopay-sdk\.git", from: "' + V + '"'),
 ]
 
 CHANGELOGS = ["go", "typescript", "mcp", "react", "vue", "nextjs", "php", "python", "dart", "rust", "java",

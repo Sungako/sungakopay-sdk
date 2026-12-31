@@ -288,9 +288,10 @@ delays then fails.
 
 ## SDKs
 
-All SDKs are released together at the same version. They are pre-releases
-(0.x may change in a minor version). Only `@sungakopay/sdk` 0.1.0 is published
-so far; every other package below is **not yet published**.
+All SDKs are released together at the same version and published on the
+registries below. While versions start with 0, a minor release can include
+breaking changes. The current version is on the
+[releases page](https://github.com/Sungako/sungakopay-sdk/releases/latest).
 
 | Language / framework | Package |
 |---|---|
@@ -312,10 +313,10 @@ Every SDK signs requests, never retries a payment POST, takes amounts only as
 decimal strings, and refuses a key from another environment before sending
 anything.
 
-Until a package is published, use the HTTP API with the recipes below. They
-are tested against the signing test vectors.
+If you would rather not use an SDK, call the HTTP API with the recipes below.
+They are tested against the signing test vectors.
 
-### Go (once published)
+### Go
 
 ```go
 client, err := sungakopay.NewClient(sungakopay.Config{
@@ -329,7 +330,7 @@ tx, err := client.Transactions.Collect(ctx, sungakopay.CollectionRequest{
 // Webhooks: event, err := webhook.ConstructEvent(rawBody, r.Header, os.Getenv("SUNGAKOPAY_WEBHOOK_SECRET"))
 ```
 
-### TypeScript / Node.js (once published)
+### TypeScript / Node.js
 
 ```ts
 import { SungakoPay, verifyWebhook } from "@sungakopay/sdk";
@@ -542,14 +543,13 @@ Instead:
 
 An assistant such as Claude Code, Cursor, Copilot or Codex integrates
 SungakoPay correctly when it follows the rules at the top of this guide. Point
-it at this guide (or at https://sungakopay.com/developers/llms.txt) before it
+it at this guide (or at https://sungakopay.com/llms.txt) before it
 writes code.
 
-Two aids are in pre-release and not yet published: a rules file to copy into
-your project (`ai/sungakopay-rules.md`) and an MCP server (`@sungakopay/mcp`)
-with the guide, the API reference, signed test webhooks and read-only sandbox
-lookups. Both will be linked from the [SDKs page](https://sungakopay.com/sdks.html)
-when published.
+Two aids are available: a
+[rules file](https://github.com/Sungako/sungakopay-sdk/blob/main/ai/sungakopay-rules.md)
+to copy into your project, and an MCP server (npm `@sungakopay/mcp`) with the
+guide, the API reference, signed test webhooks and read-only sandbox lookups.
 
 ## Checklist before going live
 

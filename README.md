@@ -3,7 +3,8 @@
 Official client libraries for the [SungakoPay](https://sungakopay.com) Partner API.
 
 Every package is released together at the same version (see [RELEASING.md](RELEASING.md)).
-All are **0.x pre-releases**; only `@sungakopay/sdk` 0.1.0 is published so far.
+All of them are published on the registries below. While versions start with 0, a
+minor release can include breaking changes.
 
 | Language / framework | Directory | Package |
 |---|---|---|

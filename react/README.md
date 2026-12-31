@@ -24,7 +24,7 @@ The hook is for display only. Fulfil orders on your server from the verified web
 
 Polling backs off from 2 s to 15 s and stops after 10 minutes (`PaymentStatusTimeoutError`: the payment is still in progress, not failed). A 4xx from your endpoint stops it with `PaymentStatusError`.
 
-> **Pre-release (0.x).** The API may change in a minor version until 1.0. Not yet published to the registry.
+> **Pre-release (0.x).** The API may change in a minor version until 1.0.
 
 ## More
 

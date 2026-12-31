@@ -63,7 +63,7 @@ export const GET = createStatusHandler({
 
 It returns only `id`, `status`, `amount`, `currencyCode`, `reference` and `failureReason`, never the customer's phone number or fees. Everything from `@sungakopay/sdk` is re-exported.
 
-> **Pre-release (0.x).** The API may change in a minor version until 1.0. Not yet published to the registry.
+> **Pre-release (0.x).** The API may change in a minor version until 1.0.
 
 ## More
 

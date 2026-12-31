@@ -25,7 +25,7 @@ The endpoint returns `{ id, status, amount, currencyCode, reference, failureReas
 
 The composable is for display only: fulfil orders on your server from the verified webhook. Polling stops when the component unmounts or the id changes.
 
-> **Pre-release (0.x).** The API may change in a minor version until 1.0. Not yet published to the registry.
+> **Pre-release (0.x).** The API may change in a minor version until 1.0.
 
 ## More
 

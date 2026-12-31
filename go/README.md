@@ -1,6 +1,6 @@
 # SungakoPay Go SDK
 
-> Pre-release 0.1.0. Not tagged yet.
+> **Pre-release (0.x).** The API may change in a minor version until 1.0.
 
 ```bash
 go get github.com/Sungako/sungakopay-sdk/go

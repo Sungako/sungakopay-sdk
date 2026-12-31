@@ -11,7 +11,10 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 files=(openapi.json openapi.yaml sdk-conformance.json integration-guide.md llms.txt)
 for f in "${files[@]}"; do
   if [[ "$source" == http* ]]; then
-    curl -fsSL "$source/$f" -o "$root/openapi/$f"
+    url="$source/$f"
+    # The website serves llms.txt from its root, where AI assistants look for it.
+    [[ "$f" == llms.txt ]] && url="${source%/developers}/llms.txt"
+    curl -fsSL "$url" -o "$root/openapi/$f"
   else
     cp "$source/docs/external/$f" "$root/openapi/$f"
   fi
